@@ -21,7 +21,10 @@ export default function DealerOnboardingPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [sellerKind, setSellerKind] = useState<SellerKind>("dealer");
   const [businessName, setBusinessName] = useState("");
-  const [phone, setPhone] = useState("");\n  const [otp, setOtp] = useState("");\n  const [otpSent, setOtpSent] = useState(false);\n  const [phoneVerified, setPhoneVerified] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [phoneVerified, setPhoneVerified] = useState(false);
   const [files, setFiles] = useState<Partial<Record<DocumentKind, File>>>({});
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -43,7 +46,8 @@ export default function DealerOnboardingPage() {
         if (data.account_type !== "owner" && data.account_type !== "dealer") { router.replace("/register"); return; }
         setProfile(data as Profile);
         setBusinessName(data.business_name ?? "");
-        setPhone(data.phone ?? (user.user_metadata?.phone as string | undefined) ?? "");\n        setPhoneVerified(Boolean(data.phone_verified_at));
+        setPhone(data.phone ?? (user.user_metadata?.phone as string | undefined) ?? "");
+        setPhoneVerified(Boolean(data.phone_verified_at));
         if (data.seller_kind) setSellerKind(data.seller_kind);
       } catch (error) {
         if (active) setMessage(error instanceof Error ? error.message : "Unable to load your seller profile.");
