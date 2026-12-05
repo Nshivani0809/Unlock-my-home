@@ -30,7 +30,7 @@ export default function PropertyEnquiryForm({ propertyId, propertyTitle }: { pro
 
   return <section className="portal-tile property-enquiry-panel" id="enquire">
     <div className="eyebrow gold-text">REQUEST A CALLBACK</div><h2>Interested in this property?</h2>
-    <p className="muted">Send your enquiry to Unlock My Home. You do not need an account, and the seller's private phone number is never displayed.</p>
+    <p className="muted">Send your enquiry to Unlock My Home. You do not need an account, and the seller&apos;s private phone number is never displayed.</p>
     <form className="auth-form" onSubmit={submit}>
       <label>Your name<input value={name} onChange={e=>setName(e.target.value)} required minLength={2}/></label>
       <div className="auth-two-col"><label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>Mobile number<input type="tel" value={phone} onChange={e=>setPhone(e.target.value)} /></label></div>
