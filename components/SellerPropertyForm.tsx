@@ -36,6 +36,7 @@ export default function SellerPropertyForm() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = event.currentTarget;
     setMessage("");
     if (title.trim().length < 10 || description.trim().length < 30) {
       setMessage("Enter a property title of at least 10 characters and description of at least 30 characters.");
