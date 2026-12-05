@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import AdminReviewPanel from "@/components/AdminReviewPanel";\nimport AdminLeadManager from "@/components/AdminLeadManager";
+import AdminReviewPanel from "@/components/AdminReviewPanel";
+import AdminLeadManager from "@/components/AdminLeadManager";
 
 export default async function AdminPage() {
   const supabase = await createClient();
@@ -75,7 +76,8 @@ export default async function AdminPage() {
       <div className="portal-tile"><b>{sellers.length}</b><h3>Seller applications</h3><p>Waiting for identity, business and ownership document review.</p></div>
       <div className="portal-tile"><b>{listings.length}</b><h3>Property approvals</h3><p>Submitted property listings awaiting moderation.</p></div>
     </div>
-    <AdminReviewPanel sellers={sellers} listings={listings}/>\n    <AdminLeadManager enquiries={enquiries} contacts={contactRows ?? []}/>
+    <AdminReviewPanel sellers={sellers} listings={listings}/>
+    <AdminLeadManager enquiries={enquiries} contacts={contactRows ?? []}/>
     <Link className="btn btn-outline" href="/">Return to website</Link>
   </main>;
 }
