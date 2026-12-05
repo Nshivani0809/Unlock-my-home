@@ -4,17 +4,16 @@ Premium property discovery marketplace — initially focused on Hyderabad, desig
 
 ## Important project status
 
-This repository is a **production-oriented starter**, not a fully launched production service. It includes:
-- Responsive premium navy-and-champagne-gold website foundation.
-- Public homepage and property catalogue with illustrative sample data.
-- Buyer/dealer sign-in entry screen placeholder.
-- Dealer and admin portal entry pages.
-- Supabase client/server setup.
-- Initial PostgreSQL schema and Row Level Security (RLS) policies.
-- Storage buckets for public listing photos and private documents.
-- Your previously supplied HTML reference pages in `reference-pages/`.
+The `production-readiness` branch now contains the first database-backed end-to-end seller and buyer enquiry workflow:
+- Public homepage and property catalogue read only approved Supabase listings (no sample property cards).
+- Seller registration, mobile OTP verification, private identity/ownership/business document uploads and admin review.
+- Approved sellers can submit property details, photos, videos and floor plans.
+- Admin can approve/reject seller applications and property listings.
+- Approved property media is exposed through signed URLs only after listing approval.
+- Buyers can browse without registering and submit property enquiries; Contact Us messages are saved to Supabase.
+- Admin can review and update buyer enquiry/contact-message statuses.
 
-Before public launch, connect a Supabase project, implement and test complete authentication, listing CRUD, upload workflows, enquiry handling, admin moderation, email notifications, monitoring and backups. Never advertise the sample records as real properties.
+This is an implementation milestone, **not yet a production launch sign-off**. Apply `supabase/migrations/0003_seller_listing_workflow.sql`, configure a Supabase Auth SMS provider, and complete the end-to-end tests in `docs/SELLER_WORKFLOW_SETUP.md`. Vercel preview deployment and Supabase browser-level tests must be checked before merging or advertising.
 
 ## 1. Requirements
 
