@@ -8,7 +8,7 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
   const {slug}=await params;
   const supabase=await createClient();
   const {data:property,error}=await supabase.from("properties")
-    .select("id,title,slug,description,property_type,city,state,locality,area_sq_yards,area_sq_ft,price_amount,facing,road_width_ft,bedrooms,bathrooms,built_year,gated_community,security_details,amenities,rera_number,builder_name,builder_project_name,floor_plan_path")
+    .select("id,title,slug,description,property_type,city,state,locality,area_sq_yards,area_sq_ft,price_amount,facing,road_width_ft,bedrooms,bathrooms,built_year,possession_status,gated_community,security_details,amenities,rera_number,builder_name,builder_project_name,floor_plan_path")
     .eq("slug",slug).eq("listing_status","published").eq("admin_verified",true).maybeSingle();
   if(error || !property) notFound();
 
@@ -41,7 +41,7 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
           <dt>Property type</dt><dd>{type}</dd><dt>Locality</dt><dd>{property.locality}</dd>
           {property.builder_name && <><dt>Builder</dt><dd>{property.builder_name}</dd></>}
           {property.builder_project_name && <><dt>Project</dt><dd>{property.builder_project_name}</dd></>}
-          {property.built_year && <><dt>Year built</dt><dd>{property.built_year}</dd></>}
+          {property.built_year && <><dt>Year built</dt><dd>{property.built_year}</dd></>}\n          {property.possession_status && <><dt>Possession</dt><dd>{property.possession_status.replaceAll("_"," ")}</dd></>}
           {property.gated_community !== null && <><dt>Gated community</dt><dd>{property.gated_community ? "Yes" : "No"}</dd></>}
           {property.security_details && <><dt>Security</dt><dd>{property.security_details}</dd></>}
           {property.rera_number && <><dt>RERA number</dt><dd>{property.rera_number}</dd></>}
