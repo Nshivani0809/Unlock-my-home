@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import AdminReviewPanel from "@/components/AdminReviewPanel";
+import AdminReviewPanel from "@/components/AdminReviewPanel";\nimport AdminLeadManager from "@/components/AdminLeadManager";
 
 export default async function AdminPage() {
   const supabase = await createClient();
@@ -44,6 +44,21 @@ export default async function AdminPage() {
     ? await supabase.from("property_media").select("id,property_id,media_type,storage_path").in("property_id", listingIds)
     : { data: [] };
 
+  const { data: enquiryRows } = await supabase.from("enquiries")
+    .select("id,property_id,buyer_name,buyer_email,buyer_phone,message,status,created_at")
+    .order("created_at", { ascending: false }).limit(100);
+  const enquiryPropertyIds = [...new Set((enquiryRows ?? []).map(row => row.property_id))];
+  const { data: enquiryProperties } = enquiryPropertyIds.length
+    ? await supabase.from("properties").select("id,title").in("id", enquiryPropertyIds)
+    : { data: [] };
+  const enquiries = (enquiryRows ?? []).map(row => ({
+    ...row,
+    property_title: (enquiryProperties ?? []).find(property => property.id === row.property_id)?.title ?? "Property enquiry",
+  }));
+  const { data: contactRows } = await supabase.from("contact_messages")
+    .select("id,sender_name,sender_email,sender_phone,enquiry_purpose,message,status,created_at")
+    .order("created_at", { ascending: false }).limit(100);
+
   const listings = await Promise.all((listingRows ?? []).map(async listing => {
     const media = await Promise.all((mediaRows ?? []).filter(item => item.property_id === listing.id).map(async item => {
       const { data } = await supabase.storage.from("property-private").createSignedUrl(item.storage_path, 300);
@@ -60,7 +75,7 @@ export default async function AdminPage() {
       <div className="portal-tile"><b>{sellers.length}</b><h3>Seller applications</h3><p>Waiting for identity, business and ownership document review.</p></div>
       <div className="portal-tile"><b>{listings.length}</b><h3>Property approvals</h3><p>Submitted property listings awaiting moderation.</p></div>
     </div>
-    <AdminReviewPanel sellers={sellers} listings={listings}/>
+    <AdminReviewPanel sellers={sellers} listings={listings}/>\n    <AdminLeadManager enquiries={enquiries} contacts={contactRows ?? []}/>
     <Link className="btn btn-outline" href="/">Return to website</Link>
   </main>;
 }
