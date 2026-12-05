@@ -53,9 +53,9 @@ export default function DealerOnboardingPage() {
   }, [router]);
 
   function canonicalPhone(value: string) {
-    const digits = value.replace(/\\D/g, "");
+    const digits = value.replace(/\D/g, "");
     const national = digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
-    if (!/^[6-9]\\d{9}$/.test(national)) throw new Error("Enter a valid 10-digit Indian mobile number.");
+    if (!/^[6-9]\d{9}$/.test(national)) throw new Error("Enter a valid 10-digit Indian mobile number.");
     return "+91" + national;
   }
 
@@ -82,7 +82,7 @@ export default function DealerOnboardingPage() {
     setMessage("");
     try {
       const normalized = canonicalPhone(phone);
-      if (!/^\\d{6}$/.test(otp.trim())) throw new Error("Enter the 6-digit OTP.");
+      if (!/^\d{6}$/.test(otp.trim())) throw new Error("Enter the 6-digit OTP.");
       const supabase = createClient();
       const { error } = await supabase.auth.verifyOtp({ phone: normalized, token: otp.trim(), type: "phone_change" });
       if (error) throw error;
@@ -164,7 +164,7 @@ export default function DealerOnboardingPage() {
         <label>Business / agency name (if applicable)<input value={businessName} onChange={e=>setBusinessName(e.target.value)} placeholder="Business or agency name"/></label>
       </div>
       <label>Mobile number<input type="tel" value={phone} onChange={e=>{setPhone(e.target.value);setPhoneVerified(false);setOtpSent(false);}} placeholder="+91 98765 43210" required/><small className="field-note">Your mobile number is private and is not shown on public listings.</small></label>
-      <div className="auth-two-col"><button type="button" className="btn btn-outline" onClick={sendPhoneOtp} disabled={!phone.trim() || phoneVerified}>{phoneVerified ? "Mobile verified ✓" : otpSent ? "Resend OTP" : "Send OTP"}</button><label>6-digit OTP<input inputMode="numeric" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\\D/g,""))} placeholder="Enter OTP" disabled={!otpSent}/></label></div>
+      <div className="auth-two-col"><button type="button" className="btn btn-outline" onClick={sendPhoneOtp} disabled={!phone.trim() || phoneVerified}>{phoneVerified ? "Mobile verified ✓" : otpSent ? "Resend OTP" : "Send OTP"}</button><label>6-digit OTP<input inputMode="numeric" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,""))} placeholder="Enter OTP" disabled={!otpSent}/></label></div>
       {otpSent && !phoneVerified && <button type="button" className="btn btn-outline" onClick={verifyPhoneOtp} disabled={otp.length!==6}>Verify mobile number</button>}
       {phoneVerified && <p className="field-note">Your mobile number is verified.</p>}
       <div className="document-upload-list">
