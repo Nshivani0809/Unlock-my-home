@@ -26,7 +26,7 @@ export default function SellerPropertyForm() {
   const [bedrooms, setBedrooms] = useState("");
   const [bathrooms, setBathrooms] = useState("");
   const [builder, setBuilder] = useState("");
-  const [year, setYear] = useState("");
+  const [year, setYear] = useState("");\n  const [possession, setPossession] = useState("ready_to_move");
   const [gated, setGated] = useState(false);
   const [security, setSecurity] = useState("");
   const [rera, setRera] = useState("");
@@ -63,7 +63,7 @@ export default function SellerPropertyForm() {
         price_amount: Number(price), bedrooms: bedrooms ? Number(bedrooms) : null,
         bathrooms: bathrooms ? Number(bathrooms) : null,
         builder_name: builder.trim() || null, built_year: year ? Number(year) : null,
-        gated_community: gated, security_details: security.trim() || null,
+        gated_community: gated, security_details: security.trim() || null, possession_status: possession,
         rera_number: rera.trim() || null,
       }).select("id").single();
       if (insertError || !property) throw insertError ?? new Error("Property could not be created.");
@@ -138,7 +138,7 @@ export default function SellerPropertyForm() {
       </div>
       <label className="checkbox-label"><input type="checkbox" checked={gated} onChange={e=>setGated(e.target.checked)}/> Gated community</label>
       <label>Security details<input value={security} onChange={e=>setSecurity(e.target.value)} placeholder="Security, CCTV, access control…"/></label>
-      <label>RERA registration number (if applicable)<input value={rera} onChange={e=>setRera(e.target.value)}/></label>
+      <div className="auth-two-col"><label>Possession status<select value={possession} onChange={e=>setPossession(e.target.value)}><option value="ready_to_move">Ready to move</option><option value="under_construction">Under construction</option><option value="new_launch">New launch</option><option value="not_applicable">Not applicable</option></select></label><label>RERA registration number (if applicable)<input value={rera} onChange={e=>setRera(e.target.value)}/></label></div>
       <label>Property photos / videos<input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" multiple onChange={e=>setFiles(Array.from(e.target.files ?? []))} required/><small className="field-note">Upload up to 12 photos/videos. Maximum 100 MB each.</small></label>
       <label>Floor plan (optional)<input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>setFloorPlan(e.target.files?.[0] ?? null)}/></label>
       <button className="btn btn-gold" disabled={busy}>{busy ? "Uploading securely…" : "Submit property for approval"}</button>
