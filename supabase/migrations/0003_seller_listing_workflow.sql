@@ -8,8 +8,8 @@ begin
   if exists (
     select 1
     from public.profiles
-    where phone is not null and length(regexp_replace(phone, '\\D', '', 'g')) >= 10
-    group by right(regexp_replace(phone, '\\D', '', 'g'), 10)
+    where phone is not null and length(regexp_replace(phone, '[^0-9]', '', 'g')) >= 10
+    group by right(regexp_replace(phone, '[^0-9]', '', 'g'), 10)
     having count(*) > 1
   ) then
     raise exception 'Duplicate phone numbers already exist in profiles. Resolve those accounts before applying this migration.';
@@ -17,8 +17,8 @@ begin
 end $$;
 
 create unique index if not exists profiles_phone_last10_unique
-on public.profiles (right(regexp_replace(phone, '\\D', '', 'g'), 10))
-where phone is not null and length(regexp_replace(phone, '\\D', '', 'g')) >= 10;
+on public.profiles (right(regexp_replace(phone, '[^0-9]', '', 'g'), 10))
+where phone is not null and length(regexp_replace(phone, '[^0-9]', '', 'g')) >= 10;
 
 -- Seller access is granted only after both phone verification and admin approval.
 drop policy if exists "approved listing accounts can create own property" on public.properties;
@@ -38,6 +38,11 @@ with check (
       )
   )
 );
+
+update storage.buckets
+set file_size_limit = 104857600,
+    allowed_mime_types = array['application/pdf','image/jpeg','image/png','image/webp','video/mp4','video/quicktime']
+where id = 'property-private';
 
 -- Keep all uploads private until an administrator approves the listing media.
 -- Public property pages should use short-lived signed URLs for approved media.
