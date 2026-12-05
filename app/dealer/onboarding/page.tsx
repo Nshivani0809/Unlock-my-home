@@ -40,6 +40,7 @@ export default function DealerOnboardingPage() {
           .eq("id", user.id).single();
         if (error) throw error;
         if (!active) return;
+        if (data.account_type !== "owner" && data.account_type !== "dealer") { router.replace("/register"); return; }
         setProfile(data as Profile);
         setBusinessName(data.business_name ?? "");
         setPhone(data.phone ?? (user.user_metadata?.phone as string | undefined) ?? "");\n        setPhoneVerified(Boolean(data.phone_verified_at));
