@@ -1,7 +1,7 @@
 import PropertyCard from "@/components/PropertyCard";
 import { createClient } from "@/lib/supabase/server";
 
-export default async function PropertiesPage({ searchParams }: { searchParams: Promise<{ location?: string; type?: string; budget?: string; bhk?: string }> }) {
+export default async function PropertiesPage({ searchParams }: { searchParams: Promise<{ location?: string; type?: string; budget?: string; bhk?: string; possession?: string; rera?: string }> }) {
   const params = await searchParams;
   const supabase = await createClient();
   let query = supabase.from("properties")
@@ -13,6 +13,9 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
   if (params.type) query = query.eq("property_type",params.type);
   if (params.budget && Number.isFinite(Number(params.budget))) query = query.lte("price_amount",Number(params.budget));
   if (params.bhk && Number.isFinite(Number(params.bhk))) query = Number(params.bhk) >= 4 ? query.gte("bedrooms",4) : query.eq("bedrooms",Number(params.bhk));
+  if (params.possession) query = query.eq("possession_status",params.possession);
+  if (params.rera === "registered") query = query.not("rera_number","is",null);
+  if (params.rera === "not_registered") query = query.is("rera_number",null);
 
   const {data: rows,error} = await query;
   const ids=(rows ?? []).map(row=>row.id);
@@ -35,7 +38,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
       <input name="location" placeholder="Search locality or city" defaultValue={params.location}/>
       <select name="type" defaultValue={params.type || ""}><option value="">All property types</option><option value="apartment">Apartment</option><option value="villa">Villa</option><option value="house">Independent Home</option><option value="residential_plot">Residential Plot</option><option value="commercial_plot">Commercial Plot</option><option value="commercial_space">Commercial Space</option><option value="commercial_building">Commercial Building</option></select>
       <select name="budget" defaultValue={params.budget || ""}><option value="">Any budget</option><option value="5000000">Up to ₹50 lakh</option><option value="10000000">Up to ₹1 crore</option><option value="20000000">Up to ₹2 crore</option><option value="50000000">Up to ₹5 crore</option></select>
-      <select name="bhk" defaultValue={params.bhk || ""}><option value="">Any BHK</option><option value="1">1 BHK</option><option value="2">2 BHK</option><option value="3">3 BHK</option><option value="4">4+ BHK</option></select>
+      <select name="bhk" defaultValue={params.bhk || ""}><option value="">Any BHK</option><option value="1">1 BHK</option><option value="2">2 BHK</option><option value="3">3 BHK</option><option value="4">4+ BHK</option></select><select name="possession" defaultValue={params.possession || ""}><option value="">Any possession</option><option value="ready_to_move">Ready to move</option><option value="under_construction">Under construction</option><option value="new_launch">New launch</option></select><select name="rera" defaultValue={params.rera || ""}><option value="">Any RERA status</option><option value="registered">RERA registered</option><option value="not_registered">No RERA number</option></select>
       <button className="btn btn-gold">Apply filters</button>
     </form>
     {error ? <div className="notice"><strong>Property listings are temporarily unavailable.</strong><p>Please try again shortly.</p></div> :
