@@ -55,14 +55,14 @@ drop policy if exists "dealer uploads own private documents" on storage.objects;
 drop policy if exists "seller uploads own verification files" on storage.objects;
 drop policy if exists "seller reads own verification files" on storage.objects;
 
-create policy "seller uploads own private files"
+drop policy if exists "seller uploads own private files" on storage.objects;\ncreate policy "seller uploads own private files"
 on storage.objects for insert to authenticated
 with check (
   bucket_id = 'property-private'
   and (storage.foldername(name))[1] = auth.uid()::text
 );
 
-create policy "seller and admin read private files and approved public media"
+drop policy if exists "seller and admin read private files and approved public media" on storage.objects;\ncreate policy "seller and admin read private files and approved public media"
 on storage.objects for select
 using (
   bucket_id = 'property-private'
@@ -76,7 +76,7 @@ using (
   )
 );
 
-create policy "seller removes own private files"
+drop policy if exists "seller removes own private files" on storage.objects;\ncreate policy "seller removes own private files"
 on storage.objects for delete to authenticated
 using (
   bucket_id = 'property-private'
