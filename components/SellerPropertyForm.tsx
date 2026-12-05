@@ -103,7 +103,7 @@ export default function SellerPropertyForm() {
       setMessage("Your property has been submitted for review. It will appear publicly only after the Unlock My Home team approves it.");
       setTitle(""); setDescription(""); setLocality(""); setArea(""); setPrice("");
       setBedrooms(""); setBathrooms(""); setBuilder(""); setYear(""); setSecurity(""); setRera("");
-      event.currentTarget.reset();
+      form.reset();
       setFiles([]); setFloorPlan(null);
       router.refresh();
     } catch (error) {
