@@ -22,6 +22,7 @@ alter table public.properties
   add column if not exists bedrooms smallint check (bedrooms is null or bedrooms between 0 and 20),
   add column if not exists bathrooms smallint check (bathrooms is null or bathrooms between 0 and 20),
   add column if not exists built_year smallint check (built_year is null or built_year between 1800 and 2200),
+  add column if not exists possession_status text check (possession_status is null or possession_status in ('ready_to_move','under_construction','new_launch','not_applicable')),
   add column if not exists area_sq_ft numeric(12,2) check (area_sq_ft is null or area_sq_ft > 0),
   add column if not exists gated_community boolean,
   add column if not exists security_details text,
