@@ -80,6 +80,12 @@ begin
 end;
 $;
 
+
+drop policy if exists "seller sees own verification requests" on public.seller_verifications;
+create policy "seller sees own verification requests"
+on public.seller_verifications for select to authenticated
+using (profile_id = auth.uid() or public.is_admin());
+
 drop policy if exists "seller submits own verification request" on public.seller_verifications;
 create policy "seller submits own verification request"
 on public.seller_verifications for insert to authenticated
