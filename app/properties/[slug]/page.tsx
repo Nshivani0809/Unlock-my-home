@@ -41,7 +41,8 @@ export default async function PropertyDetailPage({ params }: { params: Promise<{
           <dt>Property type</dt><dd>{type}</dd><dt>Locality</dt><dd>{property.locality}</dd>
           {property.builder_name && <><dt>Builder</dt><dd>{property.builder_name}</dd></>}
           {property.builder_project_name && <><dt>Project</dt><dd>{property.builder_project_name}</dd></>}
-          {property.built_year && <><dt>Year built</dt><dd>{property.built_year}</dd></>}\n          {property.possession_status && <><dt>Possession</dt><dd>{property.possession_status.replaceAll("_"," ")}</dd></>}
+          {property.built_year && <><dt>Year built</dt><dd>{property.built_year}</dd></>}
+          {property.possession_status && <><dt>Possession</dt><dd>{property.possession_status.replaceAll("_"," ")}</dd></>}
           {property.gated_community !== null && <><dt>Gated community</dt><dd>{property.gated_community ? "Yes" : "No"}</dd></>}
           {property.security_details && <><dt>Security</dt><dd>{property.security_details}</dd></>}
           {property.rera_number && <><dt>RERA number</dt><dd>{property.rera_number}</dd></>}
