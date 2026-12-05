@@ -9,10 +9,10 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
     .eq("listing_status","published").eq("admin_verified",true)
     .order("published_at",{ascending:false});
 
-  if (params.location?.trim()) query = query.or(`city.ilike.%${params.location.trim()}%,locality.ilike.%${params.location.trim()}%`);
+  if (params.location?.trim()) { const term = params.location.trim().replace(/[,%()]/g, " "); query = query.or(`city.ilike.%${term}%,locality.ilike.%${term}%`); }
   if (params.type) query = query.eq("property_type",params.type);
   if (params.budget && Number.isFinite(Number(params.budget))) query = query.lte("price_amount",Number(params.budget));
-  if (params.bhk && Number.isFinite(Number(params.bhk))) query = query.eq("bedrooms",Number(params.bhk));
+  if (params.bhk && Number.isFinite(Number(params.bhk))) query = Number(params.bhk) >= 4 ? query.gte("bedrooms",4) : query.eq("bedrooms",Number(params.bhk));
 
   const {data: rows,error} = await query;
   const ids=(rows ?? []).map(row=>row.id);
