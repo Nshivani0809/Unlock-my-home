@@ -18,7 +18,16 @@ export default function AdminReviewPanel({ sellers, listings }: { sellers: Selle
     setBusy(seller.id); setMessage("");
     try {
       const supabase = createClient();
+      if (approve && seller.docs.length === 0) throw new Error("This seller has not uploaded any verification documents.");
+      const { data: { user } } = await supabase.auth.getUser();
       const role = seller.seller_kind === "individual" ? "seller" : seller.seller_kind === "builder" ? "builder" : seller.seller_kind === "agent" ? "agent" : "dealer";
+      const { error: docsError } = await supabase.from("seller_verifications").update({
+        status: approve ? "approved" : "rejected",
+        reviewer_id: user?.id ?? null,
+        reviewer_note: approve ? "Approved by Unlock My Home admin." : "Please contact Unlock My Home for the review outcome.",
+        reviewed_at: new Date().toISOString(),
+      }).eq("profile_id", seller.id).eq("status", "pending");
+      if (docsError) throw docsError;
       const { error } = await supabase.from("profiles").update({
         role: approve ? role : "buyer",
         dealer_status: approve ? "approved" : "suspended",
@@ -26,12 +35,6 @@ export default function AdminReviewPanel({ sellers, listings }: { sellers: Selle
         onboarding_status: approve ? "approved" : "rejected",
       }).eq("id", seller.id);
       if (error) throw error;
-      const { error: docsError } = await supabase.from("seller_verifications").update({
-        status: approve ? "approved" : "rejected",
-        reviewer_note: approve ? "Approved by Unlock My Home admin." : "Please contact Unlock My Home for the review outcome.",
-        reviewed_at: new Date().toISOString(),
-      }).eq("profile_id", seller.id).eq("status", "pending");
-      if (docsError) throw docsError;
       setMessage(approve ? "Seller approved. Listing access is now enabled." : "Seller verification rejected.");
       router.refresh();
     } catch (error) {
@@ -69,7 +72,7 @@ export default function AdminReviewPanel({ sellers, listings }: { sellers: Selle
       {sellers.length === 0 ? <p className="muted">No seller applications are waiting for review.</p> : sellers.map(seller=><article className="admin-review-card" key={seller.id}>
         <div><h3>{seller.full_name}</h3><p>{seller.seller_kind || "Seller"} · {seller.business_name || "Individual / no business name"}</p><p>Phone: {seller.phone || "Not provided"} · Status: {seller.onboarding_status}</p></div>
         <div className="admin-document-list">{seller.docs.map(doc=><div key={doc.id}><span>{doc.verification_type.replaceAll("_"," ")} · {doc.status}</span>{doc.url ? <a href={doc.url} target="_blank" rel="noreferrer">View secure document</a> : <small>Document unavailable</small>}</div>)}</div>
-        <div className="auth-two-col"><button className="btn btn-gold" disabled={busy===seller.id} onClick={()=>reviewSeller(seller,true)}>Approve seller</button><button className="btn btn-outline" disabled={busy===seller.id} onClick={()=>reviewSeller(seller,false)}>Reject</button></div>
+        <div className="auth-two-col"><button className="btn btn-gold" disabled={busy===seller.id || seller.docs.length===0} onClick={()=>reviewSeller(seller,true)}>Approve seller</button><button className="btn btn-outline" disabled={busy===seller.id} onClick={()=>reviewSeller(seller,false)}>Reject</button></div>
       </article>)}
     </section>
     <section className="portal-tile">
