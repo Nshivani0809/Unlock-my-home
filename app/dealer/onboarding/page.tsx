@@ -42,7 +42,7 @@ export default function DealerOnboardingPage() {
         if (!active) return;
         setProfile(data as Profile);
         setBusinessName(data.business_name ?? "");
-        setPhone(data.phone ?? "");\n        setPhoneVerified(Boolean(data.phone_verified_at));
+        setPhone(data.phone ?? (user.user_metadata?.phone as string | undefined) ?? "");\n        setPhoneVerified(Boolean(data.phone_verified_at));
         if (data.seller_kind) setSellerKind(data.seller_kind);
       } catch (error) {
         if (active) setMessage(error instanceof Error ? error.message : "Unable to load your seller profile.");
