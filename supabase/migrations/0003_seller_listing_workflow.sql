@@ -1,6 +1,65 @@
 -- Unlock My Home: production seller/listing workflow hardening.
 -- Apply AFTER the existing migrations. This migration is safe to re-run.
 
+
+-- Do not trust client-side profile updates for verification or approval flags.
+-- A phone verification timestamp is accepted only when the authenticated JWT
+-- contains the same phone number verified by Supabase Auth.
+create or replace function public.protect_profile_privileges()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  jwt_phone text;
+begin
+  if auth.uid() = old.id and not public.is_admin() then
+    if new.role is distinct from old.role
+       or new.dealer_status is distinct from old.dealer_status
+       or new.seller_status is distinct from old.seller_status
+       or new.account_type is distinct from old.account_type then
+      raise exception 'Account role and approval status can only be changed by an administrator.';
+    end if;
+
+    if new.phone_verified_at is distinct from old.phone_verified_at
+       and new.phone_verified_at is not null then
+      jwt_phone := regexp_replace(coalesce(auth.jwt()->>'phone',''), '[^0-9]', '', 'g');
+      if length(jwt_phone) < 10
+         or right(jwt_phone,10) <> right(regexp_replace(coalesce(new.phone,''), '[^0-9]', '', 'g'),10) then
+        raise exception 'Phone verification must be completed through the configured OTP provider.';
+      end if;
+    end if;
+
+    if new.onboarding_status is distinct from old.onboarding_status then
+      if new.onboarding_status <> 'submitted'
+         or old.onboarding_status not in ('incomplete','rejected')
+         or old.phone_verified_at is null
+         or not exists (
+           select 1 from public.seller_verifications sv
+           where sv.profile_id = old.id and sv.status = 'pending'
+         ) then
+        raise exception 'Seller onboarding status can only be advanced after verified phone and document submission.';
+      end if;
+    end if;
+  end if;
+  return new;
+end;
+$;
+
+drop policy if exists "seller submits own verification request" on public.seller_verifications;
+create policy "seller submits own verification request"
+on public.seller_verifications for insert to authenticated
+with check (
+  profile_id = auth.uid()
+  and status = 'pending'
+  and reviewer_id is null
+  and exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid() and p.phone_verified_at is not null
+  )
+);
+
 -- A phone number must belong to one account. Store canonical E.164 (+91XXXXXXXXXX)
 -- values from the application; the index also catches differently formatted duplicates.
 do $$
@@ -21,7 +80,7 @@ on public.profiles (right(regexp_replace(phone, '[^0-9]', '', 'g'), 10))
 where phone is not null and length(regexp_replace(phone, '[^0-9]', '', 'g')) >= 10;
 
 -- Seller access is granted only after both phone verification and admin approval.
-drop policy if exists "approved listing accounts can create own property" on public.properties;
+drop policy if exists "approved listing accounts can create own property" on public.properties;\ndrop policy if exists "approved verified sellers can create own property" on public.properties;
 create policy "approved verified sellers can create own property"
 on public.properties for insert to authenticated
 with check (
