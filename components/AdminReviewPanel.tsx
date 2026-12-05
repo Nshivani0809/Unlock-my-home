@@ -46,6 +46,11 @@ export default function AdminReviewPanel({ sellers, listings }: { sellers: Selle
     setBusy(listing.id); setMessage("");
     try {
       const supabase = createClient();
+      if (approve) {
+        const { error: mediaError } = await supabase.from("property_media").update({ is_public: true })
+          .eq("property_id", listing.id).in("media_type", ["image", "video"]);
+        if (mediaError) throw mediaError;
+      }
       const { error } = await supabase.from("properties").update({
         listing_status: approve ? "published" : "rejected",
         admin_verified: approve,
@@ -53,11 +58,6 @@ export default function AdminReviewPanel({ sellers, listings }: { sellers: Selle
         rejection_reason: approve ? null : "Please review the listing details and resubmit.",
       }).eq("id", listing.id);
       if (error) throw error;
-      if (approve) {
-        const { error: mediaError } = await supabase.from("property_media").update({ is_public: true })
-          .eq("property_id", listing.id).in("media_type", ["image", "video"]);
-        if (mediaError) throw mediaError;
-      }
       setMessage(approve ? "Property published. Approved photos and videos are now available to buyers." : "Property rejected and returned to the seller.");
       router.refresh();
     } catch (error) {
