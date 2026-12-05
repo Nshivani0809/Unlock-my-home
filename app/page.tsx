@@ -15,7 +15,31 @@ const insights = [
   ["Home Loan", "How Much Home Loan Can You Get?", "₹"],
   ["Lifestyle", "Top Localities for Villas in Hyderabad", "⌂"],
 ];
-export default function Home() {
+export default async function Home() {
+  const supabase = await createClient();
+  const { data: rows } = await supabase.from("properties")
+    .select("id,title,slug,city,locality,property_type,area_sq_yards,price_amount,facing,road_width_ft")
+    .eq("listing_status", "published").eq("admin_verified", true)
+    .order("published_at", { ascending: false }).limit(3);
+  const ids = (rows ?? []).map(row => row.id);
+  const { data: media } = ids.length
+    ? await supabase.from("property_media").select("property_id,storage_path")
+        .in("property_id", ids).eq("is_public", true).eq("media_type", "image").order("sort_order")
+    : { data: [] };
+  const featured = await Promise.all((rows ?? []).map(async row => {
+    const first = (media ?? []).find(item => item.property_id === row.id);
+    const signed = first
+      ? await supabase.storage.from("property-private").createSignedUrl(first.storage_path, 3600)
+      : { data: null };
+    return {
+      id: row.id, title: row.title, slug: row.slug, city: row.city, locality: row.locality,
+      property_type: row.property_type.replaceAll("_", " "), area_sq_yards: Number(row.area_sq_yards),
+      price_inr: Number(row.price_amount), facing: row.facing, road_width_ft: row.road_width_ft,
+      image_url: signed.data?.signedUrl ?? null, verified: true,
+    };
+  }));
+  const { data: builders } = await supabase.from("trusted_builders")
+    .select("id,name,description").eq("is_active", true).eq("is_featured", true).limit(6);
   return <main>
     <section className="reference-hero">
       <div className="wrap reference-hero-inner">
