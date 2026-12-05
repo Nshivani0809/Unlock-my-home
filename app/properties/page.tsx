@@ -1,4 +1,5 @@
 import PropertyCard from "@/components/PropertyCard";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function PropertiesPage({ searchParams }: { searchParams: Promise<{ location?: string; type?: string; budget?: string; bhk?: string; possession?: string; rera?: string }> }) {
@@ -43,6 +44,6 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
     </form>
     {error ? <div className="notice"><strong>Property listings are temporarily unavailable.</strong><p>Please try again shortly.</p></div> :
       <div className="property-grid">{items.map(item=><PropertyCard key={item.id} property={item}/>)}</div>}
-    {!error && items.length===0 && <div className="empty-properties"><h2>No approved properties match your search</h2><p>Try another locality, property type or budget. Only verified and approved listings are shown here.</p><a href="/properties">Clear filters</a></div>}
+    {!error && items.length===0 && <div className="empty-properties"><h2>No approved properties match your search</h2><p>Try another locality, property type or budget. Only verified and approved listings are shown here.</p><Link href="/properties">Clear filters</Link></div>}
   </main>;
 }
