@@ -2,6 +2,39 @@
 -- Apply AFTER the existing migrations. This migration is safe to re-run.
 
 
+
+-- Keep unverified signup phone values out of the unique contact field.
+-- The submitted phone is copied to profiles only after Supabase Auth OTP succeeds.
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  requested_type text;
+begin
+  requested_type := case
+    when new.raw_user_meta_data->>'account_type' in ('buyer','owner','dealer')
+      then new.raw_user_meta_data->>'account_type'
+    else 'buyer'
+  end;
+  insert into public.profiles
+    (id, full_name, phone, role, account_type, dealer_status, seller_status)
+  values (
+    new.id,
+    coalesce(nullif(trim(new.raw_user_meta_data->>'full_name'), ''), 'New user'),
+    null,
+    'buyer'::public.app_role,
+    requested_type,
+    case when requested_type = 'dealer' then 'pending' else 'not_applicable' end,
+    case when requested_type = 'owner' then 'pending' else 'not_applicable' end
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$;
+
 -- Do not trust client-side profile updates for verification or approval flags.
 -- A phone verification timestamp is accepted only when the authenticated JWT
 -- contains the same phone number verified by Supabase Auth.
