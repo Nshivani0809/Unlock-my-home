@@ -1,13 +1,13 @@
 import Link from "next/link";
 import PropertyCard from "@/components/PropertyCard";
-import { demoProperties } from "@/lib/properties";
+import { createClient } from "@/lib/supabase/server";
 
 const categories = [
-  { title: "Apartments", sub: "Modern living spaces", type: "Apartment", icon: "▥" },
-  { title: "Villas", sub: "Luxury & privacy", type: "Villa", icon: "⌂" },
-  { title: "Independent Homes", sub: "Spacious & independent", type: "Independent Home", icon: "⌂" },
-  { title: "Plots", sub: "Build your future", type: "Residential Plot", icon: "▱" },
-  { title: "Commercial Space", sub: "Grow your business", type: "Commercial Space", icon: "▦" },
+  { title: "Apartments", sub: "Modern living spaces", type: "apartment", icon: "▥" },
+  { title: "Villas", sub: "Luxury & privacy", type: "villa", icon: "⌂" },
+  { title: "Independent Homes", sub: "Spacious & independent", type: "house", icon: "⌂" },
+  { title: "Plots", sub: "Build your future", type: "residential_plot", icon: "▱" },
+  { title: "Commercial Space", sub: "Grow your business", type: "commercial_space", icon: "▦" },
 ];
 const insights = [
   ["Home Buying", "Best Areas to Buy a 3 BHK in Hyderabad", "⌂"],
@@ -28,7 +28,7 @@ export default function Home() {
     <div className="wrap reference-search-wrap">
       <form action="/properties" className="reference-search">
         <input name="location" aria-label="Search locality, project or builder" placeholder="Search locality, project or builder..."/>
-        <select name="type" aria-label="Property type"><option value="">Property type: Any</option><option value="Apartment">Apartment</option><option value="Villa">Villa</option><option value="Independent Home">Independent Home</option><option value="Residential Plot">Plot</option><option value="Commercial Space">Commercial Space</option></select>
+        <select name="type" aria-label="Property type"><option value="">Property type: Any</option><option value="apartment">Apartment</option><option value="villa">Villa</option><option value="house">Independent Home</option><option value="residential_plot">Plot</option><option value="commercial_space">Commercial Space</option></select>
         <select name="budget" aria-label="Budget"><option value="">Budget: Any</option><option value="5000000">Under 50L</option><option value="10000000">50L – 1 Cr</option><option value="20000000">1 Cr+</option></select>
         <select name="bhk" aria-label="BHK"><option value="">BHK: Any</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4+</option></select>
         <button className="search-btn" type="submit">Search</button>
@@ -38,7 +38,7 @@ export default function Home() {
     <section className="reference-section">
       <div className="wrap feat">
         <div><div className="kicker">Featured properties</div><h2>Handpicked Properties for You</h2><p>Discover premium homes, verified listings and investment opportunities in Hyderabad and beyond.</p><Link href="/properties" className="btn-dark">View All Properties →</Link></div>
-        <div><div className="feat-cards">{demoProperties.slice(0,3).map(p=><PropertyCard key={p.id} property={p}/>)}</div><div className="dots"><i/><i/><i/><i/></div><p className="note">Sample listings are shown for design preview. Live listings will appear after seller submissions are reviewed and approved.</p></div>
+        <div><div className="feat-cards">{featured.map(p=><PropertyCard key={p.id} property={p}/>)}</div><div className="dots"><i/><i/><i/><i/></div>{featured.length===0 && <p className="note">No properties have been approved for public display yet. New listings will appear here after review.</p>}</div>
       </div>
     </section>
     <section className="reference-why">
@@ -59,7 +59,7 @@ export default function Home() {
     </section>
     <section className="reference-section">
       <div className="wrap"><div className="builders-head"><div><div className="kicker">Our builder partners</div><h2>Trusted by Leading Developers</h2><p>We work with reputed builders to bring you the best projects and exclusive offers.</p></div><Link href="/partner" className="see-all">Become a Partner →</Link></div>
-        <div className="logo-row">{[1,2,3,4,5,6].map(n=><div className="logo-slot" key={n}>Partner logo</div>)}</div><p className="note">Builder logos will be displayed only after partner approval and written permission.</p>
+        <div className="logo-row">{(builders ?? []).map(builder=><div className="logo-slot" key={builder.id}><strong>{builder.name}</strong>{builder.description && <small>{builder.description}</small>}</div>)}</div>{(!builders || builders.length===0) && <p className="note">Approved builder partners will be featured here.</p>}
       </div>
     </section>
     <section className="reference-banners"><div className="wrap banners">
