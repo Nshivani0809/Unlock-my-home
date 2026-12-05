@@ -55,12 +55,12 @@ begin
       raise exception 'Account role and approval status can only be changed by an administrator.';
     end if;
 
-    if new.phone_verified_at is distinct from old.phone_verified_at
-       and new.phone_verified_at is not null then
+    if new.phone is distinct from old.phone
+       or (new.phone_verified_at is distinct from old.phone_verified_at and new.phone_verified_at is not null) then
       jwt_phone := regexp_replace(coalesce(auth.jwt()->>'phone',''), '[^0-9]', '', 'g');
       if length(jwt_phone) < 10
          or right(jwt_phone,10) <> right(regexp_replace(coalesce(new.phone,''), '[^0-9]', '', 'g'),10) then
-        raise exception 'Phone verification must be completed through the configured OTP provider.';
+        raise exception 'Phone number changes must be verified through the configured OTP provider.';
       end if;
     end if;
 
