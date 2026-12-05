@@ -1,0 +1,101 @@
+-- Unlock My Home: production seller/listing workflow hardening.
+-- Apply AFTER the existing migrations. This migration is safe to re-run.
+
+-- A phone number must belong to one account. Store canonical E.164 (+91XXXXXXXXXX)
+-- values from the application; the index also catches differently formatted duplicates.
+do $$
+begin
+  if exists (
+    select 1
+    from public.profiles
+    where phone is not null and length(regexp_replace(phone, '\\D', '', 'g')) >= 10
+    group by right(regexp_replace(phone, '\\D', '', 'g'), 10)
+    having count(*) > 1
+  ) then
+    raise exception 'Duplicate phone numbers already exist in profiles. Resolve those accounts before applying this migration.';
+  end if;
+end $$;
+
+create unique index if not exists profiles_phone_last10_unique
+on public.profiles (right(regexp_replace(phone, '\\D', '', 'g'), 10))
+where phone is not null and length(regexp_replace(phone, '\\D', '', 'g')) >= 10;
+
+-- Seller access is granted only after both phone verification and admin approval.
+drop policy if exists "approved listing accounts can create own property" on public.properties;
+create policy "approved verified sellers can create own property"
+on public.properties for insert to authenticated
+with check (
+  owner_id = auth.uid()
+  and public.current_app_role()::text in ('seller','dealer','builder','agent')
+  and exists (
+    select 1 from public.profiles pr
+    where pr.id = auth.uid()
+      and pr.phone_verified_at is not null
+      and pr.onboarding_status = 'approved'
+      and (
+        pr.role::text = 'seller'
+        or pr.dealer_status = 'approved'
+      )
+  )
+);
+
+-- Keep all uploads private until an administrator approves the listing media.
+-- Public property pages should use short-lived signed URLs for approved media.
+update storage.buckets set public = false where id in ('property-public','property-private');
+
+drop policy if exists "public reads approved listing photos" on storage.objects;
+drop policy if exists "dealer uploads own public media folder" on storage.objects;
+drop policy if exists "dealer reads own private documents" on storage.objects;
+drop policy if exists "dealer uploads own private documents" on storage.objects;
+drop policy if exists "seller uploads own verification files" on storage.objects;
+drop policy if exists "seller reads own verification files" on storage.objects;
+
+create policy "seller uploads own private files"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'property-private'
+  and (storage.foldername(name))[1] = auth.uid()::text
+);
+
+create policy "seller and admin read private files and approved public media"
+on storage.objects for select
+using (
+  bucket_id = 'property-private'
+  and (
+    (storage.foldername(name))[1] = auth.uid()::text
+    or public.is_admin()
+    or exists (
+      select 1 from public.property_media pm
+      where pm.storage_path = name and pm.is_public = true
+    )
+  )
+);
+
+create policy "seller removes own private files"
+on storage.objects for delete to authenticated
+using (
+  bucket_id = 'property-private'
+  and (storage.foldername(name))[1] = auth.uid()::text
+);
+
+-- Only admins can expose uploaded media to buyers after reviewing the listing.
+drop policy if exists "admin manages property media" on public.property_media;
+create policy "admin manages property media"
+on public.property_media for update to authenticated
+using (public.is_admin())
+with check (public.is_admin());
+
+-- Admins can approve/reject seller documents; sellers can only submit pending rows.
+drop policy if exists "admin reviews seller verification" on public.seller_verifications;
+create policy "admin reviews seller verification"
+on public.seller_verifications for update to authenticated
+using (public.is_admin())
+with check (public.is_admin());
+
+create index if not exists properties_public_collection_idx
+on public.properties (city, property_type, price_amount)
+where listing_status = 'published' and admin_verified = true;
+
+create index if not exists property_media_property_public_idx
+on public.property_media (property_id, sort_order)
+where is_public = true;
