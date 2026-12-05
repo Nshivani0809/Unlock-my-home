@@ -26,7 +26,8 @@ export default function SellerPropertyForm() {
   const [bedrooms, setBedrooms] = useState("");
   const [bathrooms, setBathrooms] = useState("");
   const [builder, setBuilder] = useState("");
-  const [year, setYear] = useState("");\n  const [possession, setPossession] = useState("ready_to_move");
+  const [year, setYear] = useState("");
+  const [possession, setPossession] = useState("ready_to_move");
   const [gated, setGated] = useState(false);
   const [security, setSecurity] = useState("");
   const [rera, setRera] = useState("");
