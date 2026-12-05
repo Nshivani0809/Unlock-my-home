@@ -203,6 +203,25 @@ using (
   and (storage.foldername(name))[1] = auth.uid()::text
 );
 
+-- Public media access is tied to an actually published and admin-verified listing.
+drop policy if exists "media read public or owner or admin" on public.property_media;
+drop policy if exists "media read approved public or owner admin" on public.property_media;
+create policy "media read approved public or owner admin"
+on public.property_media for select
+using (
+  uploaded_by = auth.uid()
+  or public.is_admin()
+  or (
+    is_public = true
+    and exists (
+      select 1 from public.properties p
+      where p.id = property_id
+        and p.listing_status = 'published'
+        and p.admin_verified = true
+    )
+  )
+);
+
 -- Only an administrator can mark listing media public after review.
 drop policy if exists "admin manages property media" on public.property_media;
 create policy "admin manages property media"
