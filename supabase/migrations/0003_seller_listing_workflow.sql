@@ -93,6 +93,50 @@ with check (
   )
 );
 
+-- Ensure this migration can follow either of the existing 0002 migration files.
+alter type public.app_role add value if not exists 'builder';
+alter type public.app_role add value if not exists 'agent';
+alter type public.property_type add value if not exists 'commercial_space';
+
+alter table public.profiles
+  add column if not exists seller_status text not null default 'not_applicable'
+    check (seller_status in ('not_applicable','pending','approved','suspended')),
+  add column if not exists seller_kind text
+    check (seller_kind is null or seller_kind in ('individual','builder','agent','dealer')),
+  add column if not exists phone_verified_at timestamptz,
+  add column if not exists onboarding_status text not null default 'incomplete'
+    check (onboarding_status in ('incomplete','submitted','under_review','approved','rejected')),
+  add column if not exists business_name text,
+  add column if not exists city text;
+
+alter table public.properties
+  add column if not exists builder_name text,
+  add column if not exists property_subtype text,
+  add column if not exists bedrooms smallint check (bedrooms is null or bedrooms between 0 and 20),
+  add column if not exists bathrooms smallint check (bathrooms is null or bathrooms between 0 and 20),
+  add column if not exists built_year smallint check (built_year is null or built_year between 1800 and 2200),
+  add column if not exists area_sq_ft numeric(12,2) check (area_sq_ft is null or area_sq_ft > 0),
+  add column if not exists gated_community boolean,
+  add column if not exists security_details text,
+  add column if not exists amenities text[] not null default '{}',
+  add column if not exists floor_plan_path text,
+  add column if not exists rera_number text,
+  add column if not exists builder_project_name text,
+  add column if not exists price_negotiable boolean not null default false;
+
+create table if not exists public.seller_verifications (
+  id uuid primary key default gen_random_uuid(),
+  profile_id uuid not null references public.profiles(id) on delete cascade,
+  verification_type text not null check (verification_type in ('identity','ownership_authority','business','rera')),
+  document_path text not null,
+  status text not null default 'pending' check (status in ('pending','approved','rejected','needs_information')),
+  reviewer_id uuid references public.profiles(id),
+  reviewer_note text,
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table public.seller_verifications enable row level security;
+
 -- A phone number must belong to one account. Store canonical E.164 (+91XXXXXXXXXX)
 -- values from the application; the index also catches differently formatted duplicates.
 do $$
